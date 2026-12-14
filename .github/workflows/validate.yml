@@ -28,21 +28,6 @@ jobs:
           "$RUNNER_TEMP/claude/bin/claude" --version
           "$RUNNER_TEMP/claude/bin/claude" plugin validate .
 
-      - name: 토큰 비용 (참고용)
-        continue-on-error: true
-        run: |
-          for manifest in plugins/*/*/.claude-plugin/plugin.json; do
-            [ -e "$manifest" ] || continue
-            plugin_dir="${manifest%/.claude-plugin/plugin.json}"
-            plugin_name=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["name"])' "$manifest")
-            {
-              echo "### $plugin_name"
-              echo '```text'
-              "$RUNNER_TEMP/claude/bin/claude" --plugin-dir "$plugin_dir" plugin details "$plugin_name" < /dev/null
-              echo '```'
-            } >> "$GITHUB_STEP_SUMMARY"
-          done
-
       - name: 목록, plugin.json, SKILL.md 검사
         env:
           BASE_REF: ${{ github.event.pull_request.base.sha }}
