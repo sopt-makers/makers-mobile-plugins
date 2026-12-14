@@ -35,7 +35,7 @@ def table_row(plugin: dict) -> str:
     source = plugin["source"]
     name = plugin["name"]
     linked_name = f"[{name}]({source.removeprefix('./')})" if isinstance(source, str) else name
-    description = plugin.get("description", "").replace("|", "\\|")
+    description = " ".join(plugin.get("description", "").split()).replace("|", "\\|")
     return f"| {linked_name} | {description} | {skill_names(source)} |"
 
 

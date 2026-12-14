@@ -51,6 +51,7 @@ def check_marketplaces() -> dict[str, str]:
 
     codex = read_json(CODEX_MARKETPLACE)
     if codex is None:
+        errors.append(f"{CODEX_MARKETPLACE}: 파일이 없음")
         return source_by_name
     if codex.get("name") != claude.get("name"):
         errors.append("두 목록 파일의 name이 다름")
@@ -122,16 +123,16 @@ def check_skills() -> int:
         if name is None or name.group(1) != skill_dir.name:
             errors.append(f"{relative}/SKILL.md: name이 폴더 이름과 다름 (기대 {skill_dir.name})")
         description = re.search(r"^description:[ \t]*(.*)$\n?((?:[ \t]+.+\n?)*)", fields, re.MULTILINE)
-        if description is None or not (description.group(1).strip(" >|-") or description.group(2).strip()):
+        if description is None or not (description.group(1).strip(" >|-'\"") or description.group(2).strip()):
             errors.append(f"{relative}/SKILL.md: description이 비어 있음")
     return len(skill_dirs)
 
 
 def check_version_bumps(base_ref: str) -> None:
     changed = subprocess.run(
-        ["git", "diff", "--name-only", f"{base_ref}...HEAD", "--", "plugins"],
+        ["git", "diff", "--name-only", "-z", f"{base_ref}...HEAD", "--", "plugins"],
         cwd=ROOT, capture_output=True, text=True, check=True,
-    ).stdout.split()
+    ).stdout.split("\0")
     changed_plugins = {"/".join(path.split("/")[:3]) for path in changed if path.count("/") >= 3}
     for relative in sorted(changed_plugins):
         manifest = f"{relative}/.claude-plugin/plugin.json"
@@ -145,10 +146,10 @@ def check_version_bumps(base_ref: str) -> None:
 
 def check_json_files() -> None:
     tracked = subprocess.run(
-        ["git", "ls-files", "--cached", "--others", "--exclude-standard", "*.json"],
+        ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "*.json"],
         cwd=ROOT, capture_output=True, text=True, check=True,
-    ).stdout.split()
-    for relative_path in tracked:
+    ).stdout.split("\0")
+    for relative_path in filter(None, tracked):
         read_json(relative_path)
 
 
